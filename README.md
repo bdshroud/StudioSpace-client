@@ -1,0 +1,126 @@
+# 🎨 StudioSpace
+
+**StudioSpace** is a modern workspace booking platform where users can explore, list, and book creative spaces such as photography studios, podcast rooms, music studios, sound stages, and art workshops.
+
+The platform allows studio owners to showcase their spaces with detailed information, amenities, pricing, and images. Users can explore available workspaces and submit booking requests based on their preferred date and time.
+
+## 🚀 Live Demo
+
+* **Frontend:** [Add your frontend live URL]
+* **Backend API:** [Add your backend live URL]
+
+## 🛠️ Technologies Used
+
+### Frontend
+
+* Next.js
+* React
+* TypeScript
+* Tailwind CSS
+* Shadcn UI
+* React Hook Form
+* Zod
+* Sonner Toast
+
+### Backend
+
+* Node.js
+* Express.js
+* MongoDB
+* Better Auth
+* JSON Web Token (JWT)
+
+## ✨ Key Features
+
+1. **User Authentication:** Users can securely sign up, sign in, and manage their accounts.
+
+2. **Explore Workspaces:** Browse different creative spaces with details such as category, location, pricing, and images.
+
+3. **Studio Management:** Authenticated users can add their own studios with descriptions, amenities, security deposits, and maximum capacity.
+
+4. **Studio Details & Gallery:** View complete workspace specifications, host information, amenities, image galleries, and ratings.
+
+5. **Workspace Booking:** Users can select their preferred booking date and time and submit booking requests.
+
+6. **My Studio Listings:** Studio owners can manage their own workspace listings.
+
+7. **Update & Delete:** Owners can update existing studio information or delete their listings.
+
+8. **Responsive Design:** The application is designed to work across desktop, tablet, and mobile devices.
+
+## 📁 Project Structure
+
+```text
+StudioSpace/
+│
+├── b-14-a-08-client/
+│   ├── app/
+│   ├── components/
+│   ├── data/
+│   ├── public/
+│   └── package.json
+│
+└── b-14-a-08-server/
+    ├── index.js
+    ├── package.json
+    └── ...
+```
+
+## ⚙️ Installation & Setup
+
+### 1. Clone the Repository
+
+```bash
+git clone YOUR_REPOSITORY_URL
+```
+
+### 2. Frontend Setup
+
+```bash
+cd b-14-a-08-client
+npm install
+npm run dev
+```
+
+Frontend will run at:
+
+```text
+http://localhost:3000
+```
+
+### 3. Backend Setup
+
+Open another terminal:
+
+```bash
+cd b-14-a-08-server
+npm install
+npm start
+```
+
+Backend will run at:
+
+```text
+http://localhost:5000
+```
+
+## 🔐 Environment Variables
+
+Create a `.env.local` file in the frontend and a `.env` file in the backend.
+
+Configure the required environment variables for:
+
+* MongoDB connection
+* Better Auth
+* Authentication secret
+* API base URL
+
+Do not commit secret keys, database credentials, or environment files to GitHub.
+
+## 👩‍💻 Developer
+
+Developed as a full-stack web development project using Next.js, Express.js, MongoDB, and modern web technologies.
+
+---
+
+**StudioSpace — Find Your Space. Create Your Work.**
