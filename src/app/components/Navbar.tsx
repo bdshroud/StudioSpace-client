@@ -12,6 +12,7 @@ import {
   LayoutDashboard,
   PlusCircle,
   Building2,
+  CalendarCheck2,
   CalendarDays,
   LogOut,
 } from "lucide-react";
@@ -58,6 +59,11 @@ const accountLinks = [
     label: "My Bookings",
     href: "/myBookings",
     icon: CalendarDays,
+  },
+  {
+    label: "Host Requests",
+    href: "/dashboard/host-bookings",
+    icon: CalendarCheck2,
   },
 ];
 

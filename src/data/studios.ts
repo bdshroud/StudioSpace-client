@@ -13,5 +13,7 @@ export type Studio = {
   overview?: string;
   userName?: string;
   userEmail?: string;
+  ownerId?: string;
   gallery?: string[];
+  createdAt?: string;
 };

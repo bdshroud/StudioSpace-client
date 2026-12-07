@@ -1,8 +1,11 @@
-
 "use client";
 
-import { authClient, signInWithGoogle } from "@/app/lib/auth-client";
+import Link from "next/link";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { cn } from "cn";
+import { toast } from "sonner";
+import { authClient, signInWithGoogle } from "@/app/lib/auth-client";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -18,33 +21,48 @@ import {
   FieldLabel,
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { cn } from "cn";
-import { useState } from "react";
-import { toast } from "sonner";
 
 export default function SignUpForm({
   className,
   ...props
 }: React.ComponentProps<"div">) {
   const router = useRouter();
+  const { refetch: refetchSession } = authClient.useSession();
   const [loading, setLoading] = useState(false);
+  const [uploading, setUploading] = useState(false);
+  const [imageUrl, setImageUrl] = useState("");
   const [passwordError, setPasswordError] = useState("");
+
+  const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploading(true);
+    try {
+      const body = new FormData();
+      body.append("image", file);
+      const response = await fetch("/api/upload", { method: "POST", body });
+      const data = await response.json();
+      if (!response.ok) {
+        throw new Error(data.message || "Image upload failed");
+      }
+      setImageUrl(data.url);
+      toast.success("Profile image uploaded");
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Image upload failed");
+    } finally {
+      setUploading(false);
+    }
+  };
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
 
-    if (loading) return;
+    if (loading || uploading) return;
 
     const formData = new FormData(e.currentTarget);
-
-    const user = Object.fromEntries(formData.entries()) as {
-      name: string;
-      image: string;
-      email: string;
-      password: string;
-    };
-
-    const { password } = user;
+    const name = String(formData.get("name") || "").trim();
+    const email = String(formData.get("email") || "").trim();
+    const password = String(formData.get("password") || "");
 
     if (password.length < 6) {
       setPasswordError("Password must be at least 6 characters long");
@@ -66,16 +84,22 @@ export default function SignUpForm({
 
     try {
       const { data, error } = await authClient.signUp.email({
-        ...user,
+        name,
+        email,
+        password,
+        ...(imageUrl.trim() ? { image: imageUrl.trim() } : {}),
       });
 
       if (data) {
+        await refetchSession();
         toast.success("Account created successfully");
         router.push("/");
+        router.refresh();
+        return;
       }
 
       if (error) {
-        toast.error(error.message || "registration failed");
+        toast.error(error.message || "Registration failed");
       }
     } catch {
       toast.error("Something went wrong");
@@ -110,8 +134,8 @@ export default function SignUpForm({
           <CardTitle className="mx-auto text-2xl">
             Register your account
           </CardTitle>
-          <CardDescription>
-            Enter your informations below to register your account
+          <CardDescription className="mx-auto text-center">
+            Create your StudioSpace account to book or list creative studios
           </CardDescription>
         </CardHeader>
 
@@ -119,7 +143,7 @@ export default function SignUpForm({
           <form onSubmit={handleSubmit}>
             <FieldGroup>
               <Field>
-                <FieldLabel htmlFor="name">name</FieldLabel>
+                <FieldLabel htmlFor="name">Full Name</FieldLabel>
                 <Input
                   id="name"
                   type="text"
@@ -130,23 +154,33 @@ export default function SignUpForm({
               </Field>
 
               <Field>
-                <FieldLabel htmlFor="image">Profile Image URL</FieldLabel>
+                <FieldLabel htmlFor="image">
+                  Profile Image URL (optional)
+                </FieldLabel>
                 <Input
                   id="image"
                   type="url"
                   name="image"
-                  placeholder="Enter Your Profile Image URL"
-                  required
+                  value={imageUrl}
+                  onChange={(e) => setImageUrl(e.target.value)}
+                  placeholder="https://example.com/avatar.jpg"
+                />
+                <input
+                  type="file"
+                  accept="image/*"
+                  onChange={handleImageUpload}
+                  disabled={uploading}
+                  className="mt-1.5 text-xs text-slate-500 file:mr-2 file:cursor-pointer file:rounded file:border-0 file:bg-emerald-500/15 file:px-2.5 file:py-1 file:text-xs file:font-medium file:text-emerald-700 dark:text-slate-400 dark:file:text-emerald-300"
                 />
               </Field>
 
               <Field>
-                <FieldLabel htmlFor="email">email</FieldLabel>
+                <FieldLabel htmlFor="email">Email</FieldLabel>
                 <Input
                   id="email"
                   type="email"
                   name="email"
-                  placeholder="m@example"
+                  placeholder="you@example.com"
                   required
                 />
               </Field>
@@ -166,9 +200,7 @@ export default function SignUpForm({
                 />
 
                 {passwordError && (
-                  <p className="text-sm text-red-500">
-                    {passwordError}
-                  </p>
+                  <p className="text-sm text-red-500">{passwordError}</p>
                 )}
 
                 <FieldDescription>
@@ -181,9 +213,13 @@ export default function SignUpForm({
                 <Button
                   type="submit"
                   className="hover:bg-black hover:text-white"
-                  disabled={loading}
+                  disabled={loading || uploading}
                 >
-                  {loading ? "Registering..." : "Register"}
+                  {loading
+                    ? "Registering..."
+                    : uploading
+                      ? "Uploading photo..."
+                      : "Register"}
                 </Button>
 
                 <Button
@@ -197,7 +233,10 @@ export default function SignUpForm({
                 </Button>
 
                 <FieldDescription className="text-center">
-                  Have an account? <a href="/signin">Sign in</a>
+                  Already have an account?{" "}
+                  <Link href="/signin" className="underline underline-offset-4">
+                    Sign in
+                  </Link>
                 </FieldDescription>
               </Field>
             </FieldGroup>

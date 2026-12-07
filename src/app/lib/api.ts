@@ -3,7 +3,7 @@ const configuredApiBaseUrl = process.env.NEXT_PUBLIC_SERVER_URL
   .replace(/\/+$/, "");
 
 export const API_BASE_URL =
-  configuredApiBaseUrl || "https://b-14-a-08-server-x2zf.vercel.app";
+  configuredApiBaseUrl || "http://localhost:5000";
 
 export async function getAccessToken(): Promise<string> {
   const response = await fetch("/api/auth/token", {
@@ -35,4 +35,32 @@ export async function getAccessToken(): Promise<string> {
   }
 
   return token;
+}
+
+export async function readApiJson<T>(response: Response): Promise<T> {
+  const contentType = response.headers.get("content-type")?.toLowerCase() ?? "";
+
+  if (
+    !contentType.includes("application/json") &&
+    !contentType.includes("+json")
+  ) {
+    throw new Error(
+      `Expected a JSON response from the API, but received ${
+        contentType || "an unknown content type"
+      } (HTTP ${response.status}). Check NEXT_PUBLIC_SERVER_URL and StudioSpace-Server.`
+    );
+  }
+
+  return response.json() as Promise<T>;
+}
+
+export function getApiErrorMessage(data: unknown): string | undefined {
+  if (
+    data &&
+    typeof data === "object" &&
+    "message" in data &&
+    typeof data.message === "string"
+  ) {
+    return data.message;
+  }
 }

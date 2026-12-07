@@ -1,125 +1,104 @@
-# 🎨 StudioSpace
+# 🎨 StudioSpace (StudioSpace-Client)
 
-**StudioSpace** is a modern workspace booking platform where users can explore, list, and book creative spaces such as photography studios, podcast rooms, music studios, sound stages, and art workshops.
+**StudioSpace** is a full-stack creative workspace booking marketplace where creators can discover, filter, review, and reserve creative spaces—and studio hosts can publish listings, manage availability, and approve incoming booking requests.
 
-The platform allows studio owners to showcase their spaces with detailed information, amenities, pricing, and images. Users can explore available workspaces and submit booking requests based on their preferred date and time.
+## 🚀 Project Repositories / Modules
 
-## 🚀 Live Demo
-
-* **Frontend:** [Add your frontend live URL]
-* **Backend API:** [Add your backend live URL]
+* **Frontend (`StudioSpace-Client`):** `StudioSpace-client/` (Next.js 16 App Router)
+* **Backend (`StudioSpace-Server`):** `StudioSpace-server/` (Express 5 + MongoDB + Better Auth)
 
 ## 🛠️ Technologies Used
 
-### Frontend
+### StudioSpace-Client (Frontend)
 
-* Next.js
-* React
-* TypeScript
-* Tailwind CSS
-* Shadcn UI
-* React Hook Form
-* Zod
-* Sonner Toast
+* Next.js 16 (App Router, Turbopack)
+* React 19 & TypeScript
+* Tailwind CSS v4 & Shadcn UI (`@base-ui/react`)
+* React Hook Form & Zod
+* Better Auth (`better-auth/react` + JWT client plugin)
+* Sonner Toast & Lucide Icons
 
-### Backend
+### StudioSpace-Server (Backend)
 
-* Node.js
-* Express.js
+* Node.js & Express.js 5
 * MongoDB
-* Better Auth
-* JSON Web Token (JWT)
+* Better Auth (`@better-auth/mongo-adapter`)
+* JSON Web Token (`jsonwebtoken`)
 
 ## ✨ Key Features
 
-1. **User Authentication:** Users can securely sign up, sign in, and manage their accounts.
-
-2. **Explore Workspaces:** Browse different creative spaces with details such as category, location, pricing, and images.
-
-3. **Studio Management:** Authenticated users can add their own studios with descriptions, amenities, security deposits, and maximum capacity.
-
-4. **Studio Details & Gallery:** View complete workspace specifications, host information, amenities, image galleries, and ratings.
-
-5. **Workspace Booking:** Users can select their preferred booking date and time and submit booking requests.
-
-6. **My Studio Listings:** Studio owners can manage their own workspace listings.
-
-7. **Update & Delete:** Owners can update existing studio information or delete their listings.
-
-8. **Responsive Design:** The application is designed to work across desktop, tablet, and mobile devices.
+1. **User Authentication & Password Recovery:** Email/password registration and login, optional Google OAuth, forgot/reset password flow, and session-guarded protected pages with automatic `?next=` redirects.
+2. **Explore & Search Workspaces:** Filter by unified categories, search by name/location/keyword, filter by max hourly price, and sort by featured, price, or rating.
+3. **Studio Details, Gallery & Reviews:** Multi-image interactive gallery, amenities & capacity breakdown, live customer reviews with interactive star ratings, and host contact card.
+4. **Availability-Aware Booking:** Date, time, and duration selection with live reserved-slot checks, instant price estimation, self-booking protection, and reservation cancellation.
+5. **Host Studio & Booking Management:** Create/edit/delete studio listings with image uploads and gallery URLs, plus an incoming **Host Requests** dashboard to confirm or decline guest reservations.
+6. **Dashboard & Admin Controls:** Live creator/host KPIs, role-based dashboard sidebar, and an Admin User Management view (`ADMIN_EMAILS` / role assignment).
+7. **Contact & Newsletter:** Persistent contact inquiry form (`/contact`) and footer newsletter subscription.
+8. **Light & Dark Themes:** Full light/dark mode support persisted in `localStorage`.
 
 ## 📁 Project Structure
 
 ```text
 StudioSpace/
 │
-├── b-14-a-08-client/
-│   ├── app/
-│   ├── components/
-│   ├── data/
+├── StudioSpace-client/   # StudioSpace-Client (Next.js frontend)
+│   ├── src/
 │   ├── public/
+│   ├── .env.example
 │   └── package.json
 │
-└── b-14-a-08-server/
+└── StudioSpace-server/   # StudioSpace-Server (Express API)
     ├── index.js
-    ├── package.json
-    └── ...
+    ├── auth.js
+    ├── validation.js
+    ├── seed.js
+    ├── .env.example
+    └── package.json
 ```
 
 ## ⚙️ Installation & Setup
 
-### 1. Clone the Repository
+### 1. Backend Setup (`StudioSpace-Server`)
 
 ```bash
-git clone YOUR_REPOSITORY_URL
-```
-
-### 2. Frontend Setup
-
-```bash
-cd b-14-a-08-client
+cd StudioSpace-server
 npm install
-npm run dev
+cp .env.example .env
+# Fill in MONGODB_URI, BETTER_AUTH_SECRET, and JWT_SECRET in .env
+npm run seed   # Optional: populate sample studios
+npm run dev    # Runs on http://localhost:5000
 ```
 
-Frontend will run at:
-
-```text
-http://localhost:3000
-```
-
-### 3. Backend Setup
+### 2. Frontend Setup (`StudioSpace-Client`)
 
 Open another terminal:
 
 ```bash
-cd b-14-a-08-server
+cd StudioSpace-client
 npm install
-npm start
+cp .env.example .env.local
+# Fill in matching MONGODB_URI, BETTER_AUTH_SECRET, JWT_SECRET, and NEXT_PUBLIC_SERVER_URL
+npm run dev    # Runs on http://localhost:3000
 ```
 
-Backend will run at:
+### 3. Verification Commands
 
-```text
-http://localhost:5000
+```bash
+# StudioSpace-Server tests
+cd StudioSpace-server
+npm test
+
+# StudioSpace-Client checks
+cd StudioSpace-client
+npm run lint
+npm run typecheck
+npm test
+npm run build
 ```
 
 ## 🔐 Environment Variables
 
-Create a `.env.local` file in the frontend and a `.env` file in the backend.
-
-Configure the required environment variables for:
-
-* MongoDB connection
-* Better Auth
-* Authentication secret
-* API base URL
-
-Do not commit secret keys, database credentials, or environment files to GitHub.
-
-## 👩‍💻 Developer
-
-Developed as a full-stack web development project using Next.js, Express.js, MongoDB, and modern web technologies.
+See `StudioSpace-client/.env.example` and `StudioSpace-server/.env.example` for all supported configuration variables. Never commit `.env` or `.env.local` files containing real credentials.
 
 ---
 

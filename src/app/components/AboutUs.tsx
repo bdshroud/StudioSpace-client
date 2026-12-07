@@ -41,18 +41,18 @@ const values = [
 
 const AboutUs = () => {
   return (
-    <section id="about" className="bg-slate-50 py-14 sm:py-16 lg:py-20">
+    <section id="about" className="bg-slate-50 py-14 dark:bg-slate-950 sm:py-16 lg:py-20">
       <div className="mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8">
         {/* Centered heading */}
         <div className="mx-auto max-w-2xl text-center">
           <span className="mx-auto mb-4 block h-[3px] w-10 rounded-full bg-emerald-400" />
-          <span className="mb-3 block text-[11px] font-bold tracking-[0.2em] text-emerald-600">
+          <span className="mb-3 block text-[11px] font-bold tracking-[0.2em] text-emerald-600 dark:text-emerald-400">
             ABOUT STUDIOSPACE
           </span>
-          <h2 className="text-2xl font-extrabold leading-tight tracking-tight text-slate-900 sm:text-3xl">
+          <h2 className="text-2xl font-extrabold leading-tight tracking-tight text-slate-900 dark:text-white sm:text-3xl">
             Making Studio Booking Simple and Convenient
           </h2>
-          <p className="mx-auto mt-4 max-w-xl text-sm leading-relaxed text-slate-600 sm:text-[15px]">
+          <p className="mx-auto mt-4 max-w-xl text-sm leading-relaxed text-slate-600 dark:text-slate-300 sm:text-[15px]">
             Finding the right studio for a creative project should be simple and
             hassle-free. StudioSpace brings studio discovery and booking
             together in one place. Users can explore available studios, check
@@ -68,17 +68,17 @@ const AboutUs = () => {
             return (
               <div
                 key={item.id}
-                className={`group relative flex h-full flex-col items-center overflow-hidden rounded-2xl border border-slate-200 bg-white p-5 text-center transition-all duration-300 hover:-translate-y-1.5 sm:p-6 ${item.border} ${item.shadow}`}
+                className={`group relative flex h-full flex-col items-center overflow-hidden rounded-2xl border border-slate-200 bg-white p-5 text-center transition-all duration-300 hover:-translate-y-1.5 dark:border-slate-800 dark:bg-slate-900 sm:p-6 ${item.border} ${item.shadow}`}
               >
                 <span
                   className={`mb-4 grid h-12 w-12 place-items-center rounded-2xl transition-all duration-300 ${item.accent} ${item.hover}`}
                 >
                   <Icon size={22} />
                 </span>
-                <h3 className="text-base font-semibold text-slate-900">
+                <h3 className="text-base font-semibold text-slate-900 dark:text-white">
                   {item.title}
                 </h3>
-                <p className="mt-2 text-sm leading-relaxed text-slate-600">
+                <p className="mt-2 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
                   {item.description}
                 </p>
                 <span

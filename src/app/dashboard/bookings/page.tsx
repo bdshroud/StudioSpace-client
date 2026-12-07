@@ -2,13 +2,25 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
+import { toast } from "sonner";
 import { API_BASE_URL, getAccessToken } from "../../lib/api";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
 
 type Booking = {
   _id: string;
   studioId: string;
   date: string;
   time: string;
+  durationHours?: number;
+  totalPrice?: number;
   status: string;
   studio?: {
     name?: string;
@@ -26,15 +38,16 @@ const statusStyles: Record<string, string> = {
   Cancelled: "bg-red-100 text-red-700 dark:bg-red-950 dark:text-red-400",
 };
 
-export default function ApplicationsPage() {
+export default function BookingsDashboardPage() {
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [filter, setFilter] = useState<"All" | "Pending" | "Confirmed" | "Cancelled">("All");
+  const [cancelTarget, setCancelTarget] = useState<Booking | null>(null);
   const [cancellingId, setCancellingId] = useState<string | null>(null);
 
   const fetchBookings = useCallback(async () => {
     try {
-      setLoading(true);
       const token = await getAccessToken();
       const response = await fetch(`${API_BASE_URL}/api/my-bookings`, {
         headers: { Authorization: `Bearer ${token}` },
@@ -58,10 +71,9 @@ export default function ApplicationsPage() {
     void Promise.resolve().then(fetchBookings);
   }, [fetchBookings]);
 
-  const handleCancel = async (bookingId: string) => {
-    if (!window.confirm("Are you sure you want to cancel this request?")) {
-      return;
-    }
+  const confirmCancel = async () => {
+    if (!cancelTarget) return;
+    const bookingId = cancelTarget._id;
 
     try {
       setCancellingId(bookingId);
@@ -94,8 +106,10 @@ export default function ApplicationsPage() {
             : booking
         )
       );
+      toast.success("Booking cancelled");
+      setCancelTarget(null);
     } catch (err) {
-      alert(err instanceof Error ? err.message : "Something went wrong");
+      toast.error(err instanceof Error ? err.message : "Something went wrong");
     } finally {
       setCancellingId(null);
     }
@@ -104,6 +118,9 @@ export default function ApplicationsPage() {
   const pendingCount = bookings.filter((b) => b.status === "Pending").length;
   const confirmedCount = bookings.filter((b) => b.status === "Confirmed").length;
   const cancelledCount = bookings.filter((b) => b.status === "Cancelled").length;
+
+  const visibleBookings =
+    filter === "All" ? bookings : bookings.filter((b) => b.status === filter);
 
   return (
     <div className="mx-auto w-full max-w-5xl">
@@ -119,18 +136,25 @@ export default function ApplicationsPage() {
 
         {!loading && !error && bookings.length > 0 && (
           <div className="flex flex-wrap gap-2 text-xs font-medium">
-            <span className="rounded-full bg-slate-100 px-3 py-1.5 text-slate-700 dark:bg-slate-800 dark:text-slate-200">
-              Total {bookings.length}
-            </span>
-            <span className="rounded-full bg-yellow-100 px-3 py-1.5 text-yellow-700 dark:bg-yellow-950 dark:text-yellow-400">
-              Pending {pendingCount}
-            </span>
-            <span className="rounded-full bg-green-100 px-3 py-1.5 text-green-700 dark:bg-green-950 dark:text-green-400">
-              Confirmed {confirmedCount}
-            </span>
-            <span className="rounded-full bg-red-100 px-3 py-1.5 text-red-700 dark:bg-red-950 dark:text-red-400">
-              Cancelled {cancelledCount}
-            </span>
+            {(
+              [
+                { label: "All", count: bookings.length, cls: "bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200" },
+                { label: "Pending", count: pendingCount, cls: "bg-yellow-100 text-yellow-700 dark:bg-yellow-950 dark:text-yellow-400" },
+                { label: "Confirmed", count: confirmedCount, cls: "bg-green-100 text-green-700 dark:bg-green-950 dark:text-green-400" },
+                { label: "Cancelled", count: cancelledCount, cls: "bg-red-100 text-red-700 dark:bg-red-950 dark:text-red-400" },
+              ] as const
+            ).map((pill) => (
+              <button
+                key={pill.label}
+                type="button"
+                onClick={() => setFilter(pill.label)}
+                className={`rounded-full px-3 py-1.5 transition ${pill.cls} ${
+                  filter === pill.label ? "ring-2 ring-emerald-500" : "opacity-80 hover:opacity-100"
+                }`}
+              >
+                {pill.label} {pill.count}
+              </button>
+            ))}
           </div>
         )}
       </div>
@@ -148,7 +172,10 @@ export default function ApplicationsPage() {
         <div className="mt-6 rounded-xl border border-dashed border-slate-300 p-10 text-center dark:border-slate-700">
           <p className="text-sm text-slate-500 dark:text-slate-400">{error}</p>
           <button
-            onClick={() => void fetchBookings()}
+            onClick={() => {
+              setLoading(true);
+              void fetchBookings();
+            }}
             className="mt-4 rounded-lg bg-emerald-600 px-5 py-2 text-sm font-semibold text-white transition-colors hover:bg-emerald-700"
           >
             Try Again
@@ -174,13 +201,14 @@ export default function ApplicationsPage() {
                 <th className="px-4 py-3">Studio</th>
                 <th className="px-4 py-3">Date</th>
                 <th className="px-4 py-3">Time</th>
+                <th className="px-4 py-3">Total</th>
                 <th className="px-4 py-3">Status</th>
                 <th className="px-4 py-3 text-right">Actions</th>
               </tr>
             </thead>
 
             <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-              {bookings.map((booking) => (
+              {visibleBookings.map((booking) => (
                 <tr
                   key={booking._id}
                   className="bg-white dark:bg-slate-950/50"
@@ -202,6 +230,13 @@ export default function ApplicationsPage() {
 
                   <td className="px-4 py-3 text-slate-700 dark:text-slate-300">
                     {booking.time}
+                    {booking.durationHours ? ` (${booking.durationHours}h)` : ""}
+                  </td>
+
+                  <td className="px-4 py-3 font-medium text-slate-900 dark:text-white">
+                    {typeof booking.totalPrice === "number"
+                      ? `$${booking.totalPrice}`
+                      : "—"}
                   </td>
 
                   <td className="px-4 py-3">
@@ -226,13 +261,12 @@ export default function ApplicationsPage() {
 
                       {["Pending", "Confirmed"].includes(booking.status) && (
                         <button
-                          onClick={() => void handleCancel(booking._id)}
+                          type="button"
+                          onClick={() => setCancelTarget(booking)}
                           disabled={cancellingId === booking._id}
                           className="rounded-lg bg-red-500 px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-red-600 disabled:opacity-50"
                         >
-                          {cancellingId === booking._id
-                            ? "Cancelling..."
-                            : "Cancel"}
+                          Cancel
                         </button>
                       )}
                     </div>
@@ -243,6 +277,41 @@ export default function ApplicationsPage() {
           </table>
         </div>
       )}
+
+      <Dialog
+        open={Boolean(cancelTarget)}
+        onOpenChange={(open) => {
+          if (!open) setCancelTarget(null);
+        }}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Cancel Booking Request?</DialogTitle>
+            <DialogDescription>
+              Cancel your reservation for{" "}
+              {cancelTarget?.studio?.name || `Studio ${cancelTarget?.studioId}`}{" "}
+              on {cancelTarget?.date} at {cancelTarget?.time}?
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setCancelTarget(null)}
+            >
+              Keep Booking
+            </Button>
+            <Button
+              type="button"
+              variant="destructive"
+              disabled={Boolean(cancellingId)}
+              onClick={() => void confirmCancel()}
+            >
+              {cancellingId ? "Cancelling..." : "Cancel Booking"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

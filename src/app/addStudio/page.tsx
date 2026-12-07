@@ -1,12 +1,13 @@
-
 "use client";
 
 import Navbar from "../components/Navbar";
 import Footer from "../components/Footer";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { Plus, Trash2 } from "lucide-react";
 import { API_BASE_URL, getAccessToken } from "../lib/api";
 import { authClient } from "../lib/auth-client";
+import { categories } from "@/data/categories";
 import { toast } from "sonner";
 
 const amenitiesList = [
@@ -36,6 +37,8 @@ export default function AddStudioPage() {
     overview: "",
   });
 
+  const [galleryUrlInput, setGalleryUrlInput] = useState("");
+  const [galleryUrls, setGalleryUrls] = useState<string[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
@@ -67,6 +70,27 @@ export default function AddStudioPage() {
         ? prev.amenities.filter((item) => item !== amenity)
         : [...prev.amenities, amenity],
     }));
+  };
+
+  const handleAddGalleryUrl = () => {
+    const trimmed = galleryUrlInput.trim();
+    if (!trimmed) return;
+    try {
+      new URL(trimmed);
+    } catch {
+      toast.error("Please enter a valid gallery image URL");
+      return;
+    }
+    if (galleryUrls.includes(trimmed)) {
+      toast.info("This image URL is already in the gallery");
+      return;
+    }
+    setGalleryUrls((prev) => [...prev, trimmed]);
+    setGalleryUrlInput("");
+  };
+
+  const handleRemoveGalleryUrl = (url: string) => {
+    setGalleryUrls((prev) => prev.filter((item) => item !== url));
   };
 
   const handleImageFileChange = async (
@@ -106,6 +130,7 @@ export default function AddStudioPage() {
       }
 
       setFormData((prev) => ({ ...prev, image: data.url }));
+      toast.success("Image uploaded!");
     } catch (error) {
       const message =
         error instanceof Error ? error.message : "Failed to upload image";
@@ -127,16 +152,17 @@ export default function AddStudioPage() {
     }
 
     try {
-      const tokenData = { token: await getAccessToken() };
+      const token = await getAccessToken();
 
       const response = await fetch(`${API_BASE_URL}/api/studios`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          Authorization: `Bearer ${tokenData.token}`,
+          Authorization: `Bearer ${token}`,
         },
         body: JSON.stringify({
           ...formData,
+          gallery: galleryUrls.length > 0 ? [formData.image, ...galleryUrls] : [formData.image],
           price: Number(formData.price),
           securityDeposit: Number(formData.securityDeposit),
           maxCapacity: Number(formData.maxCapacity),
@@ -152,7 +178,7 @@ export default function AddStudioPage() {
       }
 
       toast.success("Studio added successfully!");
-      router.push("/explore");
+      router.push("/myListing");
       router.refresh();
     } catch (error) {
       const message =
@@ -165,25 +191,26 @@ export default function AddStudioPage() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50">
+    <div className="flex min-h-screen flex-col bg-slate-50 dark:bg-slate-950">
       <Navbar />
 
-      <main className="mx-auto max-w-3xl px-4 py-10 sm:px-6">
+      <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-10 sm:px-6">
         <div className="mb-8">
-          <h1 className="text-3xl font-bold text-slate-900">
+          <h1 className="text-3xl font-bold text-slate-900 dark:text-white">
             Add Your Studio
           </h1>
-          <p className="mt-2 text-slate-600">
-            Share your studio with creators and help them find the perfect space.
+          <p className="mt-2 text-slate-600 dark:text-slate-300">
+            Share your studio with creators and help them find the perfect
+            space.
           </p>
         </div>
 
         <form
           onSubmit={handleSubmit}
-          className="space-y-5 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8"
+          className="space-y-5 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900 sm:p-8"
         >
           <div>
-            <label className="mb-2 block text-sm font-semibold text-slate-700">
+            <label className="mb-2 block text-sm font-semibold text-slate-700 dark:text-slate-200">
               Studio Name
             </label>
             <input
@@ -193,79 +220,115 @@ export default function AddStudioPage() {
               onChange={handleChange}
               placeholder="Enter studio name"
               required
-              className="w-full rounded-lg border border-slate-300 px-4 py-3 outline-none focus:border-emerald-500"
+              className="w-full rounded-lg border border-slate-300 bg-white px-4 py-3 text-slate-900 outline-none focus:border-emerald-500 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
             />
           </div>
 
-          <div>
-            <label className="mb-2 block text-sm font-semibold text-slate-700">
-              Category
-            </label>
-            <select
-              name="category"
-              value={formData.category}
-              onChange={handleChange}
-              required
-              className="w-full rounded-lg border border-slate-300 px-4 py-3 outline-none focus:border-emerald-500"
-            >
-              <option value="">Select category</option>
-              <option value="Photo Studio">Photo Studio</option>
-              <option value="Podcast Room">Podcast Room</option>
-              <option value="Music Studio">Music Studio</option>
-              <option value="Sound Stage">Sound Stage</option>
-              <option value="Art Workshop">Art Workshop</option>
-            </select>
+          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+            <div>
+              <label className="mb-2 block text-sm font-semibold text-slate-700 dark:text-slate-200">
+                Category
+              </label>
+              <select
+                name="category"
+                value={formData.category}
+                onChange={handleChange}
+                required
+                className="w-full rounded-lg border border-slate-300 bg-white px-4 py-3 text-slate-900 outline-none focus:border-emerald-500 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
+              >
+                <option value="">Select category</option>
+                {categories.map((cat) => (
+                  <option key={cat.id} value={cat.name}>
+                    {cat.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label className="mb-2 block text-sm font-semibold text-slate-700 dark:text-slate-200">
+                Location
+              </label>
+              <input
+                type="text"
+                name="location"
+                value={formData.location}
+                onChange={handleChange}
+                placeholder="City, neighborhood, or address"
+                required
+                className="w-full rounded-lg border border-slate-300 bg-white px-4 py-3 text-slate-900 outline-none focus:border-emerald-500 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
+              />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 gap-5 sm:grid-cols-3">
+            <div>
+              <label className="mb-2 block text-sm font-semibold text-slate-700 dark:text-slate-200">
+                Price per Hour ($)
+              </label>
+              <input
+                type="number"
+                name="price"
+                value={formData.price}
+                onChange={handleChange}
+                min="1"
+                placeholder="75"
+                required
+                className="w-full rounded-lg border border-slate-300 bg-white px-4 py-3 text-slate-900 outline-none focus:border-emerald-500 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
+              />
+            </div>
+
+            <div>
+              <label className="mb-2 block text-sm font-semibold text-slate-700 dark:text-slate-200">
+                Security Deposit ($)
+              </label>
+              <input
+                type="number"
+                name="securityDeposit"
+                value={formData.securityDeposit}
+                onChange={handleChange}
+                min="0"
+                placeholder="100"
+                required
+                className="w-full rounded-lg border border-slate-300 bg-white px-4 py-3 text-slate-900 outline-none focus:border-emerald-500 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
+              />
+            </div>
+
+            <div>
+              <label className="mb-2 block text-sm font-semibold text-slate-700 dark:text-slate-200">
+                Max Capacity
+              </label>
+              <input
+                type="number"
+                name="maxCapacity"
+                value={formData.maxCapacity}
+                onChange={handleChange}
+                min="1"
+                placeholder="10"
+                required
+                className="w-full rounded-lg border border-slate-300 bg-white px-4 py-3 text-slate-900 outline-none focus:border-emerald-500 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
+              />
+            </div>
           </div>
 
           <div>
-            <label className="mb-2 block text-sm font-semibold text-slate-700">
-              Location
-            </label>
-            <input
-              type="text"
-              name="location"
-              value={formData.location}
-              onChange={handleChange}
-              placeholder="Enter studio location"
-              required
-              className="w-full rounded-lg border border-slate-300 px-4 py-3 outline-none focus:border-emerald-500"
-            />
-          </div>
-
-          <div>
-            <label className="mb-2 block text-sm font-semibold text-slate-700">
-              Price per Hour ($)
-            </label>
-            <input
-              type="number"
-              name="price"
-              value={formData.price}
-              onChange={handleChange}
-              min="1"
-              placeholder="Enter hourly price"
-              required
-              className="w-full rounded-lg border border-slate-300 px-4 py-3 outline-none focus:border-emerald-500"
-            />
-          </div>
-
-          <div>
-            <label className="mb-2 block text-sm font-semibold text-slate-700">
-              Studio Image URL
+            <label className="mb-2 block text-sm font-semibold text-slate-700 dark:text-slate-200">
+              Primary Studio Image URL
             </label>
             <input
               type="url"
               name="image"
               value={formData.image}
               onChange={handleChange}
-              placeholder="Enter image URL"
+              placeholder="https://example.com/studio.jpg"
               required
-              className="w-full rounded-lg border border-slate-300 px-4 py-3 outline-none focus:border-emerald-500"
+              className="w-full rounded-lg border border-slate-300 bg-white px-4 py-3 text-slate-900 outline-none focus:border-emerald-500 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
             />
           </div>
 
           <div>
-            <label className="mb-2 block text-sm font-semibold text-slate-700">
-              Upload Image from Computer
+            <label className="mb-2 block text-sm font-semibold text-slate-700 dark:text-slate-200">
+              Or Upload Primary Image from Computer
             </label>
             <input
               type="file"
@@ -273,57 +336,71 @@ export default function AddStudioPage() {
               accept="image/*"
               onChange={handleImageFileChange}
               disabled={uploading}
-              className="w-full rounded-lg border border-slate-300 px-4 py-3 outline-none focus:border-emerald-500 file:mr-3 file:cursor-pointer file:rounded-md file:border-0 file:bg-emerald-500 file:px-4 file:py-2 file:text-sm file:font-semibold file:text-white hover:file:bg-emerald-600 disabled:cursor-not-allowed disabled:opacity-60"
+              className="w-full rounded-lg border border-slate-300 px-4 py-3 text-sm outline-none focus:border-emerald-500 file:mr-3 file:cursor-pointer file:rounded-md file:border-0 file:bg-emerald-500 file:px-4 file:py-2 file:text-sm file:font-semibold file:text-white hover:file:bg-emerald-600 disabled:cursor-not-allowed disabled:opacity-60 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-200"
             />
             {uploading && (
-              <p className="mt-2 text-sm text-slate-600">Uploading image...</p>
+              <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">
+                Uploading image...
+              </p>
             )}
             {uploadError && (
               <p className="mt-2 text-sm text-red-600">{uploadError}</p>
             )}
-            {imagePreview && (
+            {(imagePreview || formData.image) && (
+              /* eslint-disable-next-line @next/next/no-img-element */
               <img
-                src={imagePreview}
+                src={imagePreview || formData.image}
                 alt="Studio image preview"
-                className="mt-3 max-h-48 rounded-lg border border-slate-200"
+                className="mt-3 max-h-48 rounded-lg border border-slate-200 object-cover dark:border-slate-700"
               />
             )}
           </div>
 
           <div>
-            <label className="mb-2 block text-sm font-semibold text-slate-700">
-              Security Deposit ($)
+            <label className="mb-2 block text-sm font-semibold text-slate-700 dark:text-slate-200">
+              Additional Gallery Images (optional)
             </label>
-            <input
-              type="number"
-              name="securityDeposit"
-              value={formData.securityDeposit}
-              onChange={handleChange}
-              min="0"
-              placeholder="Enter security deposit"
-              required
-              className="w-full rounded-lg border border-slate-300 px-4 py-3 outline-none focus:border-emerald-500"
-            />
+            <div className="flex gap-2">
+              <input
+                type="url"
+                value={galleryUrlInput}
+                onChange={(e) => setGalleryUrlInput(e.target.value)}
+                placeholder="Paste additional image URL..."
+                className="flex-1 rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm text-slate-900 outline-none focus:border-emerald-500 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
+              />
+              <button
+                type="button"
+                onClick={handleAddGalleryUrl}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-500 px-4 py-2.5 text-sm font-semibold text-emerald-700 transition hover:bg-emerald-50 dark:text-emerald-400 dark:hover:bg-emerald-950"
+              >
+                <Plus size={16} />
+                Add
+              </button>
+            </div>
+            {galleryUrls.length > 0 && (
+              <ul className="mt-3 space-y-2">
+                {galleryUrls.map((url) => (
+                  <li
+                    key={url}
+                    className="flex items-center justify-between gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-700 dark:border-slate-800 dark:bg-slate-950 dark:text-slate-300"
+                  >
+                    <span className="truncate">{url}</span>
+                    <button
+                      type="button"
+                      onClick={() => handleRemoveGalleryUrl(url)}
+                      aria-label="Remove gallery image"
+                      className="text-red-500 hover:text-red-600"
+                    >
+                      <Trash2 size={14} />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
           </div>
 
           <div>
-            <label className="mb-2 block text-sm font-semibold text-slate-700">
-              Maximum Capacity
-            </label>
-            <input
-              type="number"
-              name="maxCapacity"
-              value={formData.maxCapacity}
-              onChange={handleChange}
-              min="1"
-              placeholder="Enter maximum number of people"
-              required
-              className="w-full rounded-lg border border-slate-300 px-4 py-3 outline-none focus:border-emerald-500"
-            />
-          </div>
-
-          <div>
-            <label className="mb-3 block text-sm font-semibold text-slate-700">
+            <label className="mb-3 block text-sm font-semibold text-slate-700 dark:text-slate-200">
               Amenities List
             </label>
 
@@ -331,7 +408,7 @@ export default function AddStudioPage() {
               {amenitiesList.map((amenity) => (
                 <label
                   key={amenity}
-                  className="flex cursor-pointer items-center gap-3 rounded-lg border border-slate-200 p-3 text-sm text-slate-700 transition hover:border-emerald-500"
+                  className="flex cursor-pointer items-center gap-3 rounded-lg border border-slate-200 p-3 text-sm text-slate-700 transition hover:border-emerald-500 dark:border-slate-800 dark:text-slate-200"
                 >
                   <input
                     type="checkbox"
@@ -346,42 +423,44 @@ export default function AddStudioPage() {
           </div>
 
           <div>
-            <label className="mb-2 block text-sm font-semibold text-slate-700">
+            <label className="mb-2 block text-sm font-semibold text-slate-700 dark:text-slate-200">
               Detailed Overview
             </label>
             <textarea
               name="overview"
               value={formData.overview}
               onChange={handleChange}
-              placeholder="Describe your studio in detail..."
+              placeholder="Describe your studio, equipment, acoustics, lighting, and house rules..."
               rows={5}
               required
-              className="w-full resize-y rounded-lg border border-slate-300 px-4 py-3 outline-none focus:border-emerald-500"
+              className="w-full resize-y rounded-lg border border-slate-300 bg-white px-4 py-3 text-slate-900 outline-none focus:border-emerald-500 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
             />
           </div>
 
-          <div>
-            <label className="mb-2 block text-sm font-semibold text-slate-700">
-              User Name
-            </label>
-            <input
-              type="text"
-              value={session?.user?.name || ""}
-              readOnly
-              className="w-full rounded-lg border border-slate-300 bg-slate-100 px-4 py-3 text-slate-600 outline-none"
-            />
-          </div>
+          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+            <div>
+              <label className="mb-2 block text-sm font-semibold text-slate-700 dark:text-slate-200">
+                Host Name
+              </label>
+              <input
+                type="text"
+                value={session?.user?.name || ""}
+                readOnly
+                className="w-full rounded-lg border border-slate-300 bg-slate-100 px-4 py-3 text-slate-600 outline-none dark:border-slate-800 dark:bg-slate-800 dark:text-slate-300"
+              />
+            </div>
 
-          <div>
-            <label className="mb-2 block text-sm font-semibold text-slate-700">
-              User Email
-            </label>
-            <input
-              type="email"
-              value={session?.user?.email || ""}
-              readOnly
-              className="w-full rounded-lg border border-slate-300 bg-slate-100 px-4 py-3 text-slate-600 outline-none"
-            />
+            <div>
+              <label className="mb-2 block text-sm font-semibold text-slate-700 dark:text-slate-200">
+                Host Email
+              </label>
+              <input
+                type="email"
+                value={session?.user?.email || ""}
+                readOnly
+                className="w-full rounded-lg border border-slate-300 bg-slate-100 px-4 py-3 text-slate-600 outline-none dark:border-slate-800 dark:bg-slate-800 dark:text-slate-300"
+              />
+            </div>
           </div>
 
           {error && <p className="text-sm text-red-600">{error}</p>}

@@ -1,27 +1,26 @@
-'use client'
-import { cn } from "cn"
-import { useState } from "react"
+"use client";
 
-import { Button } from "@/components/ui/button"
+import Link from "next/link";
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { cn } from "cn";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
 import {
   Card,
   CardContent,
   CardDescription,
   CardHeader,
   CardTitle,
-} from "@/components/ui/card"
+} from "@/components/ui/card";
 import {
   Field,
   FieldDescription,
   FieldGroup,
   FieldLabel,
-} from "@/components/ui/field"
-import { Input } from "@/components/ui/input"
-
-import { authClient, signInWithGoogle } from "@/app/lib/auth-client"
-import { useRouter } from "next/navigation"
-import { toast } from "sonner"
-
+} from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
+import { authClient, signInWithGoogle } from "@/app/lib/auth-client";
 
 export default function SignInForm({
   className,
@@ -39,31 +38,36 @@ export default function SignInForm({
 
     const formData = new FormData(e.currentTarget);
 
-    const user = Object.fromEntries(formData.entries()) as {
-      email: string;
-      password: string;
+    const user = {
+      email: String(formData.get("email") || "").trim(),
+      password: String(formData.get("password") || ""),
     };
 
-    const { data, error } = await authClient.signIn.email({
-      ...user,
-    });
+    try {
+      const { data, error } = await authClient.signIn.email(user);
 
-    if (error) {
-      toast.error(error.message || "sign in failed");
-      setLoading(false);
-      return;
-    }
+      if (error) {
+        toast.error(error.message || "Sign in failed");
+        setLoading(false);
+        return;
+      }
 
-    if (data) {
-      await refetchSession();
-      toast.success("Successfully signed in");
+      if (data) {
+        await refetchSession();
+        toast.success("Successfully signed in");
 
-      const next = new URLSearchParams(window.location.search).get("next");
-      const target =
-        next && next.startsWith("/") && !next.startsWith("//") ? next : "/";
+        const next = new URLSearchParams(window.location.search).get("next");
+        const target =
+          next && next.startsWith("/") && !next.startsWith("//") ? next : "/";
 
-      router.push(target);
-      return;
+        router.push(target);
+        router.refresh();
+        return;
+      }
+    } catch (error) {
+      toast.error(
+        error instanceof Error ? error.message : "Unable to sign in right now"
+      );
     }
 
     setLoading(false);
@@ -96,9 +100,11 @@ export default function SignInForm({
     <div className={cn("flex flex-col gap-6", className)} {...props}>
       <Card>
         <CardHeader>
-          <CardTitle className="mx-auto text-2xl">Login to your account</CardTitle>
-          <CardDescription className="mx-auto">
-            Enter your email below to login to your account
+          <CardTitle className="mx-auto text-2xl">
+            Login to your account
+          </CardTitle>
+          <CardDescription className="mx-auto text-center">
+            Enter your email below to login to your StudioSpace account
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -110,19 +116,19 @@ export default function SignInForm({
                   id="email"
                   name="email"
                   type="email"
-                  placeholder="m@example.com"
+                  placeholder="you@example.com"
                   required
                 />
               </Field>
               <Field>
                 <div className="flex items-center">
                   <FieldLabel htmlFor="password">Password</FieldLabel>
-                  <a
-                    href="#"
+                  <Link
+                    href="/forgot-password"
                     className="ml-auto inline-block text-sm underline-offset-4 hover:underline"
                   >
                     Forgot your password?
-                  </a>
+                  </Link>
                 </div>
                 <Input id="password" type="password" name="password" required />
               </Field>
@@ -144,7 +150,10 @@ export default function SignInForm({
                   Login with Google
                 </Button>
                 <FieldDescription className="text-center">
-                  Don&apos;t have an account? <a href="/signup">Register</a>
+                  Don&apos;t have an account?{" "}
+                  <Link href="/signup" className="underline underline-offset-4">
+                    Register
+                  </Link>
                 </FieldDescription>
               </Field>
             </FieldGroup>
@@ -152,5 +161,5 @@ export default function SignInForm({
         </CardContent>
       </Card>
     </div>
-  )
+  );
 }

@@ -3,10 +3,12 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
-  Briefcase,
+  Building2,
+  CalendarCheck2,
   CalendarDays,
   LayoutDashboard,
-  Users,
+  PlusCircle,
+  Shield,
   type LucideIcon,
 } from "lucide-react";
 import { authClient } from "../lib/auth-client";
@@ -24,7 +26,7 @@ import {
   SidebarMenuItem,
 } from "@/components/ui/sidebar";
 
-type Role = "seeker" | "recruiter" | "admin";
+type Role = "user" | "host" | "admin";
 
 type MenuItem = {
   name: string;
@@ -32,33 +34,35 @@ type MenuItem = {
   icon: LucideIcon;
 };
 
-const menuItemsByRole: Record<Role, MenuItem[]> = {
-  seeker: [
-    { name: "Your Bookings", url: "/dashboard/bookings", icon: CalendarDays },
-  ],
-  recruiter: [{ name: "My Jobs", url: "/dashboard/jobs", icon: Briefcase }],
-  admin: [{ name: "Manage Users", url: "/dashboard/users", icon: Users }],
-};
+function normalizeRole(raw: unknown): Role {
+  if (typeof raw !== "string") return "user";
+  const lower = raw.trim().toLowerCase();
+  if (lower === "admin") return "admin";
+  if (lower === "host" || lower === "recruiter") return "host";
+  return "user";
+}
 
 const roleLabels: Record<Role, string> = {
-  seeker: "Seeker",
-  recruiter: "Recruiter",
-  admin: "Admin",
+  user: "Creator",
+  host: "Studio Host",
+  admin: "Administrator",
 };
+
+const workspaceMenuItems: MenuItem[] = [
+  { name: "My Bookings", url: "/dashboard/bookings", icon: CalendarDays },
+  { name: "My Studios", url: "/dashboard/studios", icon: Building2 },
+  { name: "Host Requests", url: "/dashboard/host-bookings", icon: CalendarCheck2 },
+  { name: "Add New Studio", url: "/addStudio", icon: PlusCircle },
+];
 
 export function DashboardSidebar() {
   const { data: session } = authClient.useSession();
   const pathname = usePathname();
 
-  // `role` is not part of the better-auth user type yet, so read it defensively
-  // and fall back to "seeker" whenever it is missing or unknown.
-  const rawRole: unknown = (session?.user as unknown as { role?: unknown } | undefined)
-    ?.role;
-  const role: Role =
-    typeof rawRole === "string" && rawRole in menuItemsByRole
-      ? (rawRole as Role)
-      : "seeker";
-  const menuItems = menuItemsByRole[role];
+  const rawRole: unknown = (
+    session?.user as unknown as { role?: unknown } | undefined
+  )?.role;
+  const role = normalizeRole(rawRole);
 
   const displayName =
     session?.user?.name?.trim() || session?.user?.email?.trim() || "Account";
@@ -110,14 +114,14 @@ export function DashboardSidebar() {
         </SidebarGroup>
 
         <SidebarGroup>
-          <SidebarGroupLabel>{roleLabels[role]}</SidebarGroupLabel>
+          <SidebarGroupLabel>Workspace</SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu>
-              {menuItems.map((item) => {
+              {workspaceMenuItems.map((item) => {
                 const Icon = item.icon;
 
                 return (
-                  <SidebarMenuItem key={item.name}>
+                  <SidebarMenuItem key={item.url}>
                     <SidebarMenuButton
                       tooltip={item.name}
                       isActive={pathname === item.url}
@@ -132,6 +136,26 @@ export function DashboardSidebar() {
             </SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>
+
+        {role === "admin" && (
+          <SidebarGroup>
+            <SidebarGroupLabel>Admin</SidebarGroupLabel>
+            <SidebarGroupContent>
+              <SidebarMenu>
+                <SidebarMenuItem>
+                  <SidebarMenuButton
+                    tooltip="Manage Users"
+                    isActive={pathname === "/dashboard/users"}
+                    render={<Link href="/dashboard/users" />}
+                  >
+                    <Shield />
+                    <span>Manage Users</span>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+              </SidebarMenu>
+            </SidebarGroupContent>
+          </SidebarGroup>
+        )}
       </SidebarContent>
 
       <SidebarFooter>
